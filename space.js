@@ -7,12 +7,12 @@ const createScene = function () {
     scene.clearColor = new BABYLON.Color4(0, 0, 0, 1);
     
     // Creates and positions an arc rotate camera
-    const camera = new BABYLON.ArcRotateCamera("camera", -Math.PI / 2, Math.PI / 2.5, 15, new BABYLON.Vector3(0, 0, 0), scene);
+    const camera = new BABYLON.ArcRotateCamera("camera", -Math.PI / 2, Math.PI / 2.5, 50, new BABYLON.Vector3(0, 0, 0), scene);
     
     // This attaches the camera to the canvas
     camera.attachControl(canvas, true);
-    camera.lowerRadiusLimit = 6;
-    camera.upperRadiusLimit = 30;
+    camera.lowerRadiusLimit = 0.5; // Allow closer zoom to see small planets
+    camera.upperRadiusLimit = 300; // Allow zooming out to see entire system
     
     // Camera inertia settings for smoother movement
     camera.inertia = 0.7;
@@ -27,50 +27,57 @@ const createScene = function () {
     sunLight.intensity = 1.5;
     sunLight.diffuse = new BABYLON.Color3(1, 0.8, 0.5);
     
-    // Create the sun
-    const sun = BABYLON.MeshBuilder.CreateSphere("sun", { diameter: 2, segments: 32 }, scene);
+    // Create the sun - scaled size: the Sun is about 109 times Earth's diameter
+    const sunRadius = 5.5;
+    const sun = BABYLON.MeshBuilder.CreateSphere("sun", { diameter: sunRadius * 2, segments: 32 }, scene);
     const sunMaterial = new BABYLON.StandardMaterial("sunMaterial", scene);
     sunMaterial.emissiveColor = new BABYLON.Color3(1, 0.7, 0);
     sunMaterial.diffuseColor = new BABYLON.Color3(0, 0, 0);
     sunMaterial.specularColor = new BABYLON.Color3(0, 0, 0);
     sun.material = sunMaterial;
     
-    // Create Earth
-    const earth = BABYLON.MeshBuilder.CreateSphere("earth", { diameter: 1, segments: 32 }, scene);
+    // Create Earth - scaled to realistic proportions
+    const earthRadius = 0.05; // Earth is very small compared to the Sun
+    const earth = BABYLON.MeshBuilder.CreateSphere("earth", { diameter: earthRadius * 2, segments: 32 }, scene);
     const earthMaterial = new BABYLON.StandardMaterial("earthMaterial", scene);
     earthMaterial.diffuseColor = new BABYLON.Color3(0.2, 0.5, 0.8);
     earthMaterial.specularColor = new BABYLON.Color3(0.2, 0.2, 0.2);
     earth.material = earthMaterial;
     
-    // Create atmospheres effect for Earth
-    const earthAtmosphere = BABYLON.MeshBuilder.CreateSphere("earthAtmosphere", { diameter: 1.2, segments: 32 }, scene);
+    // Create atmospheres effect for Earth - slightly larger than Earth
+    const earthAtmosphere = BABYLON.MeshBuilder.CreateSphere("earthAtmosphere", { diameter: earthRadius * 2.1, segments: 32 }, scene);
     const atmosphereMaterial = new BABYLON.StandardMaterial("atmosphereMaterial", scene);
     atmosphereMaterial.diffuseColor = new BABYLON.Color3(0.5, 0.7, 1.0);
     atmosphereMaterial.alpha = 0.3;
     atmosphereMaterial.specularColor = new BABYLON.Color3(0, 0, 0);
     earthAtmosphere.material = atmosphereMaterial;
     
-    // Position Earth away from the sun
-    earth.position.x = 6;
+    // Position Earth - Earth is about 149.6 million km from Sun, scaled down
+    const earthOrbitRadius = 15;
+    earth.position.x = earthOrbitRadius;
     earthAtmosphere.position = earth.position.clone();
     
-    // Create the Moon
-    const moon = BABYLON.MeshBuilder.CreateSphere("moon", { diameter: 0.3, segments: 32 }, scene);
+    // Create the Moon - scaled to realistic proportions
+    const moonRadius = 0.0136; // Moon is about 27% of Earth's diameter
+    const moon = BABYLON.MeshBuilder.CreateSphere("moon", { diameter: moonRadius * 2, segments: 32 }, scene);
     const moonMaterial = new BABYLON.StandardMaterial("moonMaterial", scene);
     moonMaterial.diffuseColor = new BABYLON.Color3(0.8, 0.8, 0.8);
     moon.material = moonMaterial;
     
-    // Position the Moon relative to Earth
-    moon.position = new BABYLON.Vector3(earth.position.x + 1.5, 0, 0);
+    // Position the Moon - Moon is about 384,400 km from Earth, scaled down
+    const moonOrbitRadius = 0.4;
+    moon.position = new BABYLON.Vector3(earth.position.x + moonOrbitRadius, 0, 0);
     
-    // Create Mars
-    const mars = BABYLON.MeshBuilder.CreateSphere("mars", { diameter: 0.8, segments: 32 }, scene);
+    // Create Mars - scaled to realistic proportions
+    const marsRadius = 0.027; // Mars is about 53% of Earth's diameter
+    const mars = BABYLON.MeshBuilder.CreateSphere("mars", { diameter: marsRadius * 2, segments: 32 }, scene);
     const marsMaterial = new BABYLON.StandardMaterial("marsMaterial", scene);
     marsMaterial.diffuseColor = new BABYLON.Color3(0.9, 0.3, 0.1);
     mars.material = marsMaterial;
     
-    // Position Mars away from the sun
-    mars.position.x = 9;
+    // Position Mars - Mars is about 227.9 million km from Sun, scaled down
+    const marsOrbitRadius = 22.8;
+    mars.position.x = marsOrbitRadius;
     
     // Create a starfield background
     createStarfield(scene);
@@ -82,9 +89,6 @@ const createScene = function () {
     }
     
     // Animation variables
-    let earthOrbitRadius = 6;
-    let marsOrbitRadius = 9;
-    let moonOrbitRadius = 1.5;
     let earthOrbitSpeed = 0.005;
     let marsOrbitSpeed = 0.003;
     let moonOrbitSpeed = 0.015;
@@ -109,7 +113,7 @@ const createScene = function () {
     resetCameraBtn.addEventListener("click", function() {
         camera.alpha = -Math.PI / 2;
         camera.beta = Math.PI / 2.5;
-        camera.radius = 15;
+        camera.radius = 50;
     });
     
     // Animation loop
@@ -152,7 +156,7 @@ const createScene = function () {
 };
 
 function createStarfield(scene) {
-    const stars = BABYLON.MeshBuilder.CreateSphere("stars", { diameter: 100, segments: 32 }, scene);
+    const stars = BABYLON.MeshBuilder.CreateSphere("stars", { diameter: 500, segments: 32 }, scene);
     const starsMaterial = new BABYLON.StandardMaterial("starsMaterial", scene);
     
     // Generate a star field texture procedurally
@@ -188,7 +192,7 @@ function createStarfield(scene) {
 }
 
 function createAsteroid(scene, asteroidArray) {
-    const size = Math.random() * 0.2 + 0.1;
+    const size = Math.random() * 0.01 + 0.005; // Smaller asteroid size to match scale
     const asteroid = BABYLON.MeshBuilder.CreatePolyhedron("asteroid", { 
         type: Math.floor(Math.random() * 5), 
         size: size 
@@ -205,7 +209,7 @@ function createAsteroid(scene, asteroidArray) {
     asteroid.material = asteroidMaterial;
     
     // Position the asteroid in the belt (between Earth and Mars)
-    const radius = 7 + Math.random() * 1.5;
+    const radius = 19 + Math.random() * 1.5; // Asteroid belt between Earth and Mars orbits
     const angle = Math.random() * Math.PI * 2;
     const heightVariation = (Math.random() - 0.5) * 2;
     
@@ -253,4 +257,3 @@ engine.runRenderLoop(function () {
 window.addEventListener("resize", function () {
     engine.resize();
 });
-
